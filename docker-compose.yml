@@ -1,0 +1,33 @@
+services:
+  yangshipin-iptv:
+    build: .
+    image: yangshipin-iptv:latest
+    container_name: yangshipin-iptv
+    restart: unless-stopped
+    ports:
+      # 宿主机端口可自行修改；容器内固定 1910
+      - "1910:1910"
+    environment:
+      TZ: Asia/Shanghai
+      # YSP_PORT: "1910"              # 容器内监听端口
+      # YSP_HOST: "0.0.0.0"
+      # YSP_EPG_TTL_HOURS: "6"        # 节目单缓存时长
+      # YSP_PUBLIC_BASE: "https://iptv.example.com"  # 反代后对外基址（默认按请求 Host 自动识别）
+      # YSP_TRUST_FORWARDED: "1"      # 反代且代理会覆盖 X-Forwarded-* 时才打开，默认不信任转发头
+    # 实测常驻内存约 31MiB，256m 足以覆盖全部 63 频道同时播放的峰值
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:1910/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # 本服务无落盘状态（频道表静态、缓存全在内存），不需要数据卷
+    security_opt:
+      - no-new-privileges:true
+    # 显式声明日志轮转：不依赖 Docker 守护进程的默认值，避免长期运行后 json-file 日志无限涨盘
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
